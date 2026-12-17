@@ -1,7 +1,8 @@
 local _, addon = ...
 local window
 local ROW_HEIGHT = 28
-local CONTENT_WIDTH = 574
+local CONTENT_WIDTH = 618
+local CHECK_WIDTH = 106
 local SIDE_WIDTH = 204
 local CATEGORIES = { "All", "Dungeons", "Raids" }
 
@@ -87,6 +88,36 @@ local function ShowSpell(row)
     GameTooltip:Show()
 end
 
+local function PaintHighlight(row)
+    local checked = window.db.dispelHighlights[row.entry.id] == true
+    row.check:SetChecked(checked)
+    row.gold:SetShown(checked)
+    row.checkGlow:SetShown(checked)
+    local size = checked and 18 or 22
+    row.icon:SetSize(size, size)
+end
+
+local function ToggleHighlight(check)
+    local id = check:GetParent().entry.id
+    addon.SetDispelHighlight(id, check:GetChecked())
+    -- The same spell can appear in several instances. Keep scroll position.
+    for _, row in ipairs(window.rows) do
+        if row.entry.id == id then PaintHighlight(row) end
+    end
+end
+
+local function ShowHighlightTip(check)
+    local entry = check:GetParent().entry
+    GameTooltip:SetOwner(check, "ANCHOR_LEFT")
+    GameTooltip:SetText("Highlight Dispel")
+    GameTooltip:AddLine("Give " .. entry.spell .. " a gold border on enemy nameplates.", 1, 1, 1, true)
+    GameTooltip:AddLine("Applies to spell ID " .. entry.id .. " in every instance.", 0.8, 0.8, 0.8)
+    if not window.db.dispel then
+        GameTooltip:AddLine("Use /wt dispel on to show buffs.", 1, 0.82, 0)
+    end
+    GameTooltip:Show()
+end
+
 local function MakeRow(parent, index)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(CONTENT_WIDTH, ROW_HEIGHT)
@@ -100,11 +131,24 @@ local function MakeRow(parent, index)
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 0.82, 0.3, 0.14)
     row.zone = Label(row, "GameFontHighlightSmall", 5, -8, 130)
+    row.gold = row:CreateTexture(nil, "BORDER")
+    row.gold:SetSize(22, 22)
+    row.gold:SetPoint("LEFT", 142, 0)
+    row.gold:SetColorTexture(1, 0.8, 0)
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(22, 22)
-    row.icon:SetPoint("LEFT", 142, 0)
-    row.spell = Label(row, "GameFontNormal", 171, -7, 175)
-    row.mob = Label(row, "GameFontHighlightSmall", 353, -8, 220)
+    row.icon:SetPoint("CENTER", row.gold, "CENTER")
+    row.spell = Label(row, "GameFontNormal", 171, -7, 148)
+    row.mob = Label(row, "GameFontHighlightSmall", 327, -8, 185)
+    row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+    row.check:SetSize(26, 26)
+    row.check:SetPoint("CENTER", row, "RIGHT", -CHECK_WIDTH / 2, 0)
+    row.checkGlow = row:CreateTexture(nil, "BORDER")
+    row.checkGlow:SetSize(22, 22)
+    row.checkGlow:SetPoint("CENTER", row.check, "CENTER")
+    row.checkGlow:SetColorTexture(1, 0.8, 0, 0.45)
+    row.check:SetScript("OnClick", ToggleHighlight)
+    row.check:SetScript("OnEnter", ShowHighlightTip)
+    row.check:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row:SetScript("OnEnter", ShowSpell)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return row
@@ -200,6 +244,7 @@ local function ShowResult(frame, index, item, query)
     frame.rows[index] = row
     local entry, names = item.entry, item.names
     row.entry, row.names = entry, names
+    PaintHighlight(row)
     row.zone:SetText(item.instance.name)
     row.icon:SetTexture(C_Spell.GetSpellTexture(entry.id) or 134400)
     row.spell:SetText(entry.spell)
@@ -299,7 +344,7 @@ end
 local function CreateHistoryWindow()
     local frame = CreateFrame("Frame", "WisdomTrackerHistoryFrame", UIParent, "BasicFrameTemplateWithInset")
     frame:Hide()
-    frame:SetSize(876, 552)
+    frame:SetSize(920, 552)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
@@ -311,7 +356,7 @@ local function CreateHistoryWindow()
     frame:SetScript("OnHide", function()
         frame.search:ClearFocus()
         for _, row in ipairs(frame.rows) do
-            if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+            if GameTooltip:IsOwned(row) or GameTooltip:IsOwned(row.check) then GameTooltip:Hide() end
         end
     end)
     table.insert(UISpecialFrames, "WisdomTrackerHistoryFrame")
@@ -334,7 +379,7 @@ local function CreateHistoryWindow()
     frame.search:SetMaxLetters(80)
     frame.search:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
     frame.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    frame.count = Label(frame, "GameFontHighlightSmall", 700, -68, 148)
+    frame.count = Label(frame, "GameFontHighlightSmall", 744, -68, 148)
     frame.count:SetJustifyH("RIGHT")
 
     frame.allTab = MakeTab(frame, SIDE_WIDTH, 18, -95, true)
@@ -344,13 +389,16 @@ local function CreateHistoryWindow()
     end)
     frame.sideScroll, frame.sideContent = ScrollArea(frame, 18, -123, SIDE_WIDTH, 13)
     Label(frame, "GameFontNormalSmall", 265, -103, 130):SetText("INSTANCE")
-    Label(frame, "GameFontNormalSmall", 402, -103, 200):SetText("REMOVED BUFF")
-    Label(frame, "GameFontNormalSmall", 613, -103, 220):SetText("MOB")
+    Label(frame, "GameFontNormalSmall", 402, -103, 177):SetText("REMOVED BUFF")
+    Label(frame, "GameFontNormalSmall", 587, -103, 185):SetText("MOB")
+    local checkLabel = Label(frame, "GameFontNormalSmall", 260 + CONTENT_WIDTH - CHECK_WIDTH, -103, CHECK_WIDTH)
+    checkLabel:SetJustifyH("CENTER")
+    checkLabel:SetText("Highlight Dispel")
     frame.scroll, frame.content = ScrollArea(frame, 260, -123, CONTENT_WIDTH, 13)
     frame.empty = Label(frame, "GameFontHighlight", 260, -245, CONTENT_WIDTH)
     frame.empty:SetJustifyH("CENTER")
     Label(frame, "GameFontHighlightSmall", 18, -502, 830):SetText(
-        "Hover a row for spell details and all mobs. A + sign indicates additional mobs.")
+        "Hover a row for spell details and all mobs. Check a buff to give it a gold border on enemy nameplates.")
     Label(frame, "GameFontNormalSmall", 18, -523, 830):SetText(
         "Use /wt dispel on to show dispellable buffs on enemy nameplates." ..
         (addon.importTime and "    Last personal import: " .. addon.importTime or ""))
@@ -361,6 +409,7 @@ end
 function addon.ShowHistory(db)
     addon.ImportHistory(db)
     window = window or CreateHistoryWindow()
+    window.db = db
     IndexLibrary(window, db)
     window.category = nil
     window.search:SetText("")

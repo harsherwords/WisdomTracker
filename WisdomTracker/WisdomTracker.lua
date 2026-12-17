@@ -28,6 +28,7 @@ local function Settings()
         end
     end
     if type(WisdomTrackerDB.dispel) ~= "boolean" then WisdomTrackerDB.dispel = false end
+    if type(WisdomTrackerDB.dispelHighlights) ~= "table" then WisdomTrackerDB.dispelHighlights = {} end
     if WisdomTrackerDB.position ~= "left" and WisdomTrackerDB.position ~= "right" then
         WisdomTrackerDB.position = "left"
     end
@@ -69,7 +70,7 @@ local function InitializeButton(button)
     CreateIcon(button):SetAllPoints(button)
 end
 
-local function InitializePlayerButton(button)
+local function InitializeGoldButton(button)
     -- Keep the gold border inside the existing nameplate layout.
     local border = button:CreateTexture(nil, "BACKGROUND")
     border:SetAllPoints(button)
@@ -86,7 +87,7 @@ local sources = {
 if playerClass == "PALADIN" then
     sources[1].filter = "HARMFUL|!PLAYER|!CROWD_CONTROL"
     sources[2] = { suffix = "_mine", filter = "HARMFUL|PLAYER|!CROWD_CONTROL",
-        initialize = InitializePlayerButton }
+        initialize = InitializeGoldButton }
 end
 
 local function HealthBarAnchor(plate)
@@ -168,12 +169,14 @@ end
 
 local function UpdateDispels(entry)
     local container = entry.dispels
-    if not Settings().dispel then
+    local db = Settings()
+    if not db.dispel then
         if container then ReleaseDisplay(container, "dispel") end
         return
     end
 
     local ok, err = pcall(function()
+        local highlights = db.dispelHighlights
         if not container then
             container = CreateFrame("AuraContainer", nil, entry.plate, "CustomAuraContainerTemplate")
             container:Hide()
@@ -181,12 +184,23 @@ local function UpdateDispels(entry)
             container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
             container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Up)
             container:SetFlowLayoutMaximumLineSize(DISPEL_ICONS_PER_ROW * (SIZE + GAP) - GAP)
-            container:AddAuraGroup("dispel", DISPEL_FILTER, {
-                initializeFrame = InitializeButton,
-                layout = { elementWidth = SIZE, elementHeight = SIZE,
-                    elementSpacing = GAP, lineSpacing = GAP },
-            })
+            -- Let the client partition the buffs. Lua never reads live aura IDs.
+            local function AddGroup(key, filters, initialize)
+                container:AddAuraGroup(key, DISPEL_FILTER, {
+                    candidateFilters = filters,
+                    initializeFrame = initialize,
+                    layout = { elementWidth = SIZE, elementHeight = SIZE,
+                        elementSpacing = GAP, groupSpacing = GAP, lineSpacing = GAP },
+                })
+            end
+            AddGroup("highlight", { includeSpellIDs = highlights }, InitializeGoldButton)
+            AddGroup("dispel", { excludeSpellIDs = highlights }, InitializeButton)
             entry.dispels = container
+            entry.dispelHighlights = highlights
+        elseif entry.dispelHighlights ~= highlights then
+            container:SetAuraGroupCandidateFilters("highlight", { includeSpellIDs = highlights })
+            container:SetAuraGroupCandidateFilters("dispel", { excludeSpellIDs = highlights })
+            entry.dispelHighlights = highlights
         end
 
         local anchor = HealthBarAnchor(entry.plate)
@@ -201,6 +215,22 @@ local function UpdateDispels(entry)
     if not ok then
         if container then pcall(container.Hide, container) end
         ReportError("Could not show dispellable buffs: " .. tostring(err))
+    end
+end
+
+function addon.SetDispelHighlight(id, enabled)
+    if InCombatLockdown and InCombatLockdown() then
+        print("WisdomTracker: change dispel highlights outside combat.")
+        return
+    end
+    local db = Settings()
+    -- Replace the set so cached nameplates refresh their filters on reuse.
+    local highlights = {}
+    for spellID in pairs(db.dispelHighlights) do highlights[spellID] = true end
+    highlights[id] = enabled or nil
+    db.dispelHighlights = highlights
+    if db.dispel then
+        for _, entry in pairs(byUnit) do UpdateDispels(entry) end
     end
 end
 
@@ -346,7 +376,7 @@ SlashCmdList.WISDOMTRACKER = function(message)
     end
     local count = 0
     for _ in pairs(byUnit) do count = count + 1 end
-    print("|cffffcc00WisdomTracker 1.9.2:|r " .. count .. " nameplates bound.")
+    print("|cffffcc00WisdomTracker 1.10:|r " .. count .. " nameplates bound.")
     print("Position: " .. Settings().position .. " - /wt position left|right")
     for _, debuff in ipairs(DEBUFFS) do
         print(debuff.name .. ": " .. (Settings()[debuff.key] and "on" or "off"))

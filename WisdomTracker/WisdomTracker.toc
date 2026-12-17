@@ -4,7 +4,7 @@
 ## Category: Unit Frames
 ## IconTexture: Interface\Icons\Spell_Holy_SealOfWisdom
 ## Author: You
-## Version: 1.9.2
+## Version: 1.10
 ## SavedVariablesPerCharacter: WisdomTrackerDB
 
 DispelLibrary.lua

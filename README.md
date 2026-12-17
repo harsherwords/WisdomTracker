@@ -4,11 +4,13 @@ WisdomTracker shows Judgement of Wisdom, Judgement of the Crusader, and Judgemen
 
 **Playing a paladin?** A **gold border** marks your own judgements. Plain icons show judgements from other paladins, including players outside your party. If the same judgement is active from both sources, you can see both icons. Other classes see one icon per judgement type.
 
+Choose which enemy buffs get a gold border with [Highlight Dispel](#highlight-a-dispel).
+
 [Download the latest release](https://github.com/harsherwords/WisdomTracker/releases/latest) | [Changelog](CHANGELOG.md)
 
 ## Installation
 
-1. Download the `WisdomTracker-1.9.2.zip` asset from the release page and extract it into `_forever_/Interface/AddOns/`.
+1. Download the `WisdomTracker-1.10.zip` asset from the release page and extract it into `_forever_/Interface/AddOns/`.
 2. Check that the file path ends in `Interface/AddOns/WisdomTracker/WisdomTracker.toc`. If you downloaded the source code, copy just the inner `WisdomTracker` folder.
 3. Enable Wisdom Tracker in the AddOns list and turn on enemy nameplates.
 4. Run `/reload` after updating. If the addon is missing from the list after a first install, restart the game.
@@ -30,15 +32,21 @@ Dispellable buffs appear above the right edge of the health bar, up to four per 
 
 ## Offensive Dispel Library
 
-Type `/wt dispells` to open the library. Use **All**, **Dungeons**, or **Raids**, then select an instance. Search by instance, mob, spell name, or spell ID. Hover a row to see the buff tooltip and every mob observed with that buff.
+Type `/wt dispells` to open **All instances**. The library includes 29 observed entries across five dungeons. Search by instance, mob, spell name, or spell ID. Hover over a row to see the spell tooltip and the full list of mobs.
 
-![Offensive Dispel Library showing seven buffs observed in Dire Maul and the mobs they were removed from](docs/images/offensive-dispel-library.png)
+![The default All instances view with 29 entries, a search box, and an unchecked Highlight Dispel column](docs/images/offensive-dispel-library.png)
 
-In Dire Maul, the `+2` beside Warpwood Guardian means two other mobs have also been seen with **Regrowth**. Hover over the row to see their names.
+The library is not exhaustive. A zero means no observations match that instance or search. You can browse the library even when nameplate tracking is off.
 
-The library starts with 29 observed instance and buff combinations from Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, and Stratholme. The list is not exhaustive. A zero count means there are no recorded matches for that instance or search.
+### Highlight a dispel
 
-The library works immediately, including when nameplate tracking is off. Use `/wt dispel on` or `/wt dispel off` to control the live nameplate icons separately.
+1. Outside combat, type `/wt dispel on` to show dispellable buffs on enemy nameplates.
+2. Open `/wt dispells` and choose **Dungeons** or **Raids**, then select an instance.
+3. Check **Highlight Dispel** beside a buff. Its icon gets a gold border in the library and on enemy nameplates. Uncheck it to remove the border.
+
+![Scholomance selected with Highlight Dispel checked for Renew, a gold border around its icon, and the tooltip for spell ID 8362](docs/images/scholomance-highlight.png)
+
+Here, **Renew** is checked for Dark Shade in Scholomance. The same spell ID (`8362`) also appears in Blackrock Depths and Stratholme, so one check highlights it in all three. Each character saves its own selections. Turning off nameplate icons with `/wt dispel off` preserves those selections.
 
 ### Optional personal imports
 
@@ -92,7 +100,7 @@ CHANGELOG.md
 
 The installed game copy and this repository are separate folders. Copy changed addon files into the installation to test them. Preserve the installed `DispelData.lua` if you have local imports.
 
-Build the download from a clean release commit with `git archive --format=zip --output=WisdomTracker-1.9.2.zip HEAD WisdomTracker`. Only the inner addon folder belongs in the ZIP.
+Build the download from a clean release commit with `git archive --format=zip --output=WisdomTracker-1.10.zip HEAD WisdomTracker`. Only the inner addon folder belongs in the ZIP.
 
 ## Manual verification
 
@@ -102,6 +110,7 @@ Build the download from a clean release commit with `git archive --format=zip --
 - Turn on dispel tracking and check an enemy with a dispellable buff. Switch judgement positions and confirm the buff stays above the right edge.
 - Add and remove a raid marker with icons on the left. Check the spacing again when the nameplate disappears and returns.
 - Open `/wt dispells`, search for Frost Armor, select a dungeon, and hover a result to check its mob list.
+- Check Renew in Scholomance and confirm that the same spell is checked in Stratholme. Verify that only selected buffs have a gold border on enemy nameplates.
 - Reload and confirm the settings persist. Check `/wt` for errors.
 
 ## Credits

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10
+
+- Open `/wt dispells` and check **Highlight Dispel** beside a buff to give it a gold border in the library and on enemy nameplates.
+- Use `/wt dispel on` to show the icons. Unchecked buffs keep their usual appearance.
+- Each character saves its own selections by spell ID. Checking Renew in Scholomance also highlights that spell in Blackrock Depths and Stratholme.
+
 ## 1.9.2
 
 - Open the Offensive Dispel Library with `/wt dispells`. This replaces the previous history command. The `/wt dispel on` and `/wt dispel off` controls still toggle nameplate icons.
