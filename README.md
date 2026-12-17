@@ -1,61 +1,52 @@
 # WisdomTracker
 
-A small World of Warcraft Forever addon that displays other players' Judgement of Wisdom and Judgement of the Crusader on enemy nameplates.
+WisdomTracker shows Judgement of Wisdom, Judgement of the Crusader, and Judgement of Light beside enemy health bars in **WoW: Forever**.
 
-The client manages aura filtering and icon visibility through native AuraContainers. The addon does not scan protected aura data.
+**Playing a paladin?** A **gold border** marks your own judgements. Plain icons show judgements from other paladins, including players outside your party. If the same judgement is active from both sources, you can see both icons. Other classes see one icon per judgement type.
 
-## Features
-
-- Tracks the Wisdom and Crusader ranks listed below, independently configurable.
-- Shows up to one icon for each judgement, with 22-pixel icons and 3-pixel spacing.
-- Places icons beside the health bar, on the left by default or optionally the right.
-- Saves tracking and position settings per character.
-- Excludes the player's own casts. Casters are not restricted to party members.
-
-## Examples
-
-Judgement of the Crusader beside an enemy health bar:
-
-![Judgement of the Crusader icon beside Ironaya's nameplate](docs/images/crusader.png)
-
-Judgement of Wisdom on multiple enemies:
-
-![Judgement of Wisdom icons beside two affected enemy nameplates](docs/images/multi-wisdom.png)
+[Download the latest release](https://github.com/harsherwords/WisdomTracker/releases/latest) | [Changelog](CHANGELOG.md)
 
 ## Installation
 
-1. Copy the inner `WisdomTracker` folder into your client's `Interface/AddOns` directory.
-2. Confirm that the installed layout is `Interface/AddOns/WisdomTracker/WisdomTracker.toc`.
-3. Enable Wisdom Tracker in the AddOns list and enable enemy nameplates.
-4. Run `/reload` if the addon was already installed. If this is the first installation and the client does not list it, restart the client.
-
-Install only the inner addon folder; the repository root contains development files.
+1. Download the `WisdomTracker-1.7.zip` asset from the release page and extract it into `_forever_/Interface/AddOns/`.
+2. Check that the file path ends in `Interface/AddOns/WisdomTracker/WisdomTracker.toc`. If you downloaded the source code, copy just the inner `WisdomTracker` folder.
+3. Enable Wisdom Tracker in the AddOns list and turn on enemy nameplates.
+4. Run `/reload` after updating. If the addon is missing from the list after a first install, restart the game.
 
 ## Commands
 
-Use `/wt` or `/wisdomtracker` to show settings and diagnostic status. Change settings outside combat.
+Type `/wt` or `/wisdomtracker` to see your settings, the number of active nameplates, and any errors. Change settings outside combat. Each character keeps its own settings.
 
-| Command | Action |
-| --- | --- |
-| `/wt wisdom on` | Enable Wisdom tracking |
-| `/wt wisdom off` | Disable Wisdom tracking |
-| `/wt crusader on` | Enable Crusader tracking |
-| `/wt crusader off` | Disable Crusader tracking |
-| `/wt position left` | Place icons beside the left edge of the health bar |
-| `/wt position right` | Place icons beside the right edge of the health bar |
+| Tracking | Enable | Disable | Default |
+| --- | --- | --- | --- |
+| Judgement of Wisdom | `/wt wisdom on` | `/wt wisdom off` | On |
+| Judgement of the Crusader | `/wt crusader on` | `/wt crusader off` | On |
+| Judgement of Light | `/wt light on` | `/wt light off` | On |
+| Dispellable enemy buffs | `/wt dispel on` | `/wt dispel off` | Off |
 
-Both judgements are enabled by default. Position and tracking changes apply immediately when supported by the client. If a native update fails, the diagnostic message requests a reload to apply the saved settings.
+Each judgement toggle applies to both your casts and other paladins' casts. Use `/wt position right` to move judgement icons to the right of the health bar or `/wt position left` to restore the default. Left-side icons move aside for raid markers. If a setting fails to apply immediately, run `/reload` to load the saved value.
 
-## Compatibility
+Dispellable buffs appear above the right edge of the health bar, up to four per row. They stay there when you move the judgement icons. A buff may appear even if nobody in your group can dispel it.
 
-Wow: Forever Only
+## Examples
+
+Judgement of the Crusader beside an enemy health bar
+
+![Judgement of the Crusader icon beside Ironaya's nameplate](docs/images/crusader.png)
+
+Judgement of Wisdom on multiple enemies
+
+![Judgement of Wisdom icons beside two affected enemy nameplates](docs/images/multi-wisdom.png)
 
 ## Tracked spell IDs
+
+The client handles filtering and icon visibility through native AuraContainers. WisdomTracker does not scan protected aura data.
 
 | Spell family | IDs |
 | --- | --- |
 | Judgement of Wisdom | 20186, 20354, 20355 |
 | Judgement of the Crusader | 21183, 20188, 20300, 20301, 20302, 20303, 20304, 20305 |
+| Judgement of Light | 20185, 20344, 20345, 20346 |
 
 ## Repository layout
 
@@ -63,6 +54,7 @@ Wow: Forever Only
 WisdomTracker/
   WisdomTracker.lua
   WisdomTracker.toc
+docs/images/
 README.md
 CHANGELOG.md
 .gitignore
@@ -74,11 +66,12 @@ The installed game copy and this repository are separate folders. To test a sour
 
 ## Manual verification
 
-- Have another paladin apply and refresh each tracked judgement; confirm the matching icon appears and disappears with the debuff.
-- Check with both judgements present, during party combat, and after nameplates disappear and reappear.
-- Toggle each spell independently and confirm the other spell remains enabled.
-- Switch between left and right positioning, then reload and confirm the selection persists.
-- Check `/wt` for diagnostics and confirm there are no aura-access or taint errors.
+- As a paladin, apply each judgement and check for a gold border. Have another paladin apply a judgement and check for a plain icon. Refresh each debuff and let it expire.
+- As another class, check that each active judgement type appears only once.
+- Toggle each judgement independently. Check that the other two remain visible and that disabling a judgement hides both sources.
+- Turn on dispel tracking and check an enemy with a dispellable buff. Switch judgement positions and confirm the buff stays above the right edge.
+- Add and remove a raid marker with icons on the left. Check the spacing again when the nameplate disappears and returns.
+- Reload and confirm the settings persist. Check `/wt` for errors.
 
 ## Credits
 

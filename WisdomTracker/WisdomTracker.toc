@@ -1,10 +1,10 @@
 ## Interface: 16001, 120100
 ## Title: Wisdom Tracker
-## Notes: Tracks other players' Wisdom and Crusader judgements on nameplates
+## Notes: Tracks Judgement of Wisdom, Crusader, and Light from all players and dispellable enemy buffs on nameplates
 ## Category: Unit Frames
 ## IconTexture: Interface\Icons\Spell_Holy_SealOfWisdom
 ## Author: You
-## Version: 1.4.1
+## Version: 1.7
 ## SavedVariablesPerCharacter: WisdomTrackerDB
 
 WisdomTracker.lua

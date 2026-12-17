@@ -6,12 +6,16 @@ local DEBUFFS = {
     { key = "crusader", name = "Judgement of the Crusader",
         ids = { [21183] = true, [20188] = true, [20300] = true, [20301] = true,
             [20302] = true, [20303] = true, [20304] = true, [20305] = true } },
+    { key = "light", name = "Judgement of Light",
+        ids = { [20185] = true, [20344] = true, [20345] = true, [20346] = true } },
 }
 local SIZE = 22
 local GAP = 3
 local RAID_MARKER_SPACE = 28
--- Non-self casts. This does not restrict the caster to party members.
-local FILTER = "HARMFUL|!PLAYER|!CROWD_CONTROL"
+local _, playerClass = UnitClass("player")
+-- Match dispel types even when the player's group lacks the corresponding dispel.
+local DISPEL_FILTER = "HELPFUL|DISPELLABLE|INCLUDE_NAME_PLATE_ONLY"
+local DISPEL_ICONS_PER_ROW = 4
 local byPlate, byUnit = {}, {}
 local lastError, reportedError
 
@@ -22,6 +26,7 @@ local function Settings()
             WisdomTrackerDB[debuff.key] = true
         end
     end
+    if type(WisdomTrackerDB.dispel) ~= "boolean" then WisdomTrackerDB.dispel = false end
     if WisdomTrackerDB.position ~= "left" and WisdomTrackerDB.position ~= "right" then
         WisdomTrackerDB.position = "left"
     end
@@ -50,20 +55,47 @@ local function IsUnit(unit)
     return not IsSecret(unit) and type(unit) == "string" and unit:match("^nameplate%d+$") ~= nil
 end
 
-local function InitializeButton(button)
+local function CreateIcon(button)
     button:SetSize(SIZE, SIZE)
     button:EnableMouse(false)
     local icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetAllPoints(button)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     button:SetIcon(icon)
+    return icon
+end
+
+local function InitializeButton(button)
+    CreateIcon(button):SetAllPoints(button)
+end
+
+local function InitializePlayerButton(button)
+    -- Keep the gold border inside the existing nameplate layout.
+    local border = button:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints(button)
+    border:SetColorTexture(1, 0.8, 0)
+    local icon = CreateIcon(button)
+    icon:SetPoint("TOPLEFT", button, "TOPLEFT", 2, -2)
+    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -2, 2)
+end
+
+-- Separate native groups let the client match casters even in combat.
+local sources = {
+    { suffix = "", filter = "HARMFUL|!CROWD_CONTROL", initialize = InitializeButton },
+}
+if playerClass == "PALADIN" then
+    sources[1].filter = "HARMFUL|!PLAYER|!CROWD_CONTROL"
+    sources[2] = { suffix = "_mine", filter = "HARMFUL|PLAYER|!CROWD_CONTROL",
+        initialize = InitializePlayerButton }
+end
+
+local function HealthBarAnchor(plate)
+    local frame = plate.UnitFrame
+    -- Early NAME_PLATE_CREATED events can arrive before the health bar exists.
+    return frame and (frame.healthBar or frame.HealthBarsContainer or frame) or plate
 end
 
 local function Position(entry, unit)
-    local frame = entry.plate.UnitFrame
-    -- Anchor directly to the visible health bar, not the larger plate bounds.
-    -- Early NAME_PLATE_CREATED events can arrive before the health bar exists.
-    local anchor = frame and (frame.healthBar or frame.HealthBarsContainer or frame) or entry.plate
+    local anchor = HealthBarAnchor(entry.plate)
     local side = Settings().position
     local offset = GAP
     if side == "left" then
@@ -103,14 +135,15 @@ local function Prepare(plate)
             container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
         end
         for _, debuff in ipairs(DEBUFFS) do
-            -- One group per spell family keeps one icon per judgement.
-            container:AddAuraGroup(debuff.key, FILTER, {
-                maxFrameCount = 1,
-                candidateFilters = Candidates(debuff),
-                initializeFrame = InitializeButton,
-                layout = { elementWidth = SIZE, elementHeight = SIZE,
-                    elementSpacing = GAP, groupSpacing = GAP, lineSpacing = 0 },
-            })
+            for _, source in ipairs(sources) do
+                container:AddAuraGroup(debuff.key .. source.suffix, source.filter, {
+                    maxFrameCount = 1,
+                    candidateFilters = Candidates(debuff),
+                    initializeFrame = source.initialize,
+                    layout = { elementWidth = SIZE, elementHeight = SIZE,
+                        elementSpacing = GAP, groupSpacing = GAP, lineSpacing = 0 },
+                })
+            end
         end
         container:Hide()
     end)
@@ -125,15 +158,59 @@ local function Prepare(plate)
     return entry
 end
 
+local function ReleaseDisplay(container, label)
+    pcall(container.Hide, container)
+    -- AuraContainer:SetUnit expects a string and uses "none" for an unbound unit.
+    local ok, err = pcall(container.SetUnit, container, "none")
+    if not ok then ReportError("Could not release " .. label .. " display: " .. tostring(err)) end
+end
+
+local function UpdateDispels(entry)
+    local container = entry.dispels
+    if not Settings().dispel then
+        if container then ReleaseDisplay(container, "dispel") end
+        return
+    end
+
+    local ok, err = pcall(function()
+        if not container then
+            container = CreateFrame("AuraContainer", nil, entry.plate, "CustomAuraContainerTemplate")
+            container:Hide()
+            container:SetSize(SIZE, SIZE)
+            container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
+            container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Up)
+            container:SetFlowLayoutMaximumLineSize(DISPEL_ICONS_PER_ROW * (SIZE + GAP) - GAP)
+            container:AddAuraGroup("dispel", DISPEL_FILTER, {
+                initializeFrame = InitializeButton,
+                layout = { elementWidth = SIZE, elementHeight = SIZE,
+                    elementSpacing = GAP, lineSpacing = GAP },
+            })
+            entry.dispels = container
+        end
+
+        local anchor = HealthBarAnchor(entry.plate)
+        if entry.dispelAnchor ~= anchor then
+            container:ClearAllPoints()
+            container:SetPoint("BOTTOMLEFT", anchor, "TOPRIGHT", GAP, GAP)
+            entry.dispelAnchor = anchor
+        end
+        container:SetUnit(entry.unit)
+        container:Show()
+    end)
+    if not ok then
+        if container then pcall(container.Hide, container) end
+        ReportError("Could not show dispellable buffs: " .. tostring(err))
+    end
+end
+
 local function Detach(unit)
     local entry = byUnit[unit]
     byUnit[unit] = nil
     if not entry or entry.unit ~= unit then return end
     entry.unit = nil
     -- Keep our own reference; plate lookup can fail after unit removal.
-    pcall(entry.container.Hide, entry.container)
-    local ok, err = pcall(entry.container.SetUnit, entry.container, nil)
-    if not ok then ReportError("Could not release nameplate: " .. tostring(err)) end
+    ReleaseDisplay(entry.container, "judgement")
+    if entry.dispels then ReleaseDisplay(entry.dispels, "dispel") end
 end
 
 local function Attach(unit)
@@ -158,16 +235,17 @@ local function Attach(unit)
     if byUnit[unit] and byUnit[unit].plate ~= plate then Detach(unit) end
     local entry = Prepare(plate)
     if not entry then return end
+    if entry.unit and entry.unit ~= unit then Detach(entry.unit) end
+    entry.unit, byUnit[unit] = unit, entry
+    UpdateDispels(entry)
     if entry.settingsFailed then return end
     if not TryPosition(entry, unit) then return end
-    if entry.unit and entry.unit ~= unit then Detach(entry.unit) end
     local bound, err = pcall(entry.container.SetUnit, entry.container, unit)
     if not bound then
         pcall(entry.container.Hide, entry.container)
         ReportError("Could not bind Wisdom display: " .. tostring(err))
         return
     end
-    entry.unit, byUnit[unit] = unit, entry
     local shown, showError = pcall(entry.container.Show, entry.container)
     if not shown then ReportError("Could not show Wisdom display: " .. tostring(showError)) end
 end
@@ -218,7 +296,17 @@ SlashCmdList.WISDOMTRACKER = function(message)
                 ReportError("Position update failed; /reload to apply saved position: " .. tostring(err))
             end
         end
-        print("WisdomTracker: icons anchored to the " .. value .. ".")
+        print("WisdomTracker: judgement icons anchored to the " .. value .. ".")
+        return
+    end
+    if key == "dispel" and (value == "on" or value == "off") then
+        if InCombatLockdown and InCombatLockdown() then
+            print("WisdomTracker: change tracking settings outside combat.")
+            return
+        end
+        Settings().dispel = value == "on"
+        for _, entry in pairs(byUnit) do UpdateDispels(entry) end
+        print("WisdomTracker: dispellable buffs " .. value .. ".")
         return
     end
     local selected
@@ -232,8 +320,11 @@ SlashCmdList.WISDOMTRACKER = function(message)
         end
         Settings()[key] = value == "on"
         for _, entry in pairs(byPlate) do
-            local ok, err = pcall(entry.container.SetAuraGroupCandidateFilters,
-                entry.container, key, Candidates(selected))
+            local ok, err = pcall(function()
+                for _, source in ipairs(sources) do
+                    entry.container:SetAuraGroupCandidateFilters(key .. source.suffix, Candidates(selected))
+                end
+            end)
             if not ok then
                 -- Avoid stale selections if this client cannot update them.
                 pcall(entry.container.Hide, entry.container)
@@ -249,12 +340,15 @@ SlashCmdList.WISDOMTRACKER = function(message)
     end
     local count = 0
     for _ in pairs(byUnit) do count = count + 1 end
-    print("|cffffcc00WisdomTracker 1.4.1:|r " .. count .. " nameplates bound.")
+    print("|cffffcc00WisdomTracker 1.7:|r " .. count .. " nameplates bound.")
     print("Position: " .. Settings().position .. " - /wt position left|right")
     for _, debuff in ipairs(DEBUFFS) do
         print(debuff.name .. ": " .. (Settings()[debuff.key] and "on" or "off"))
     end
-    print("/wt wisdom on|off - /wt crusader on|off (saved per character)")
-    print("Tracks other players' judgements; party-only filtering is not enabled.")
+    print("/wt wisdom on|off - /wt crusader on|off - /wt light on|off (saved per character)")
+    print("Dispellable buffs: " .. (Settings().dispel and "on" or "off") .. " - /wt dispel on|off")
+    if playerClass == "PALADIN" then
+        print("Your judgements have a |cffffcc00gold border|r. Other paladins' judgements have no border.")
+    end
     if lastError then print("Last error: " .. lastError) end
 end
