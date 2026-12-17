@@ -32,6 +32,10 @@ Dispellable buffs appear above the right edge of the health bar, up to four per 
 
 Type `/wt dispells` to open the library. Use **All**, **Dungeons**, or **Raids**, then select an instance. Search by instance, mob, spell name, or spell ID. Hover a row to see the buff tooltip and every mob observed with that buff.
 
+![Offensive Dispel Library showing seven buffs observed in Dire Maul and the mobs they were removed from](docs/images/offensive-dispel-library.png)
+
+In Dire Maul, the `+2` beside Warpwood Guardian means two other mobs have also been seen with **Regrowth**. Hover over the row to see their names.
+
 The library starts with 29 observed instance and buff combinations from Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, and Stratholme. The list is not exhaustive. A zero count means there are no recorded matches for that instance or search.
 
 The library works immediately, including when nameplate tracking is off. Use `/wt dispel on` or `/wt dispel off` to control the live nameplate icons separately.
