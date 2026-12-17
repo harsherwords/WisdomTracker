@@ -8,7 +8,7 @@ WisdomTracker shows Judgement of Wisdom, Judgement of the Crusader, and Judgemen
 
 ## Installation
 
-1. Download the `WisdomTracker-1.7.zip` asset from the release page and extract it into `_forever_/Interface/AddOns/`.
+1. Download the `WisdomTracker-1.9.2.zip` asset from the release page and extract it into `_forever_/Interface/AddOns/`.
 2. Check that the file path ends in `Interface/AddOns/WisdomTracker/WisdomTracker.toc`. If you downloaded the source code, copy just the inner `WisdomTracker` folder.
 3. Enable Wisdom Tracker in the AddOns list and turn on enemy nameplates.
 4. Run `/reload` after updating. If the addon is missing from the list after a first install, restart the game.
@@ -27,6 +27,24 @@ Type `/wt` or `/wisdomtracker` to see your settings, the number of active namepl
 Each judgement toggle applies to both your casts and other paladins' casts. Use `/wt position right` to move judgement icons to the right of the health bar or `/wt position left` to restore the default. Left-side icons move aside for raid markers. If a setting fails to apply immediately, run `/reload` to load the saved value.
 
 Dispellable buffs appear above the right edge of the health bar, up to four per row. They stay there when you move the judgement icons. A buff may appear even if nobody in your group can dispel it.
+
+## Offensive Dispel Library
+
+Type `/wt dispells` to open the library. Use **All**, **Dungeons**, or **Raids**, then select an instance. Search by instance, mob, spell name, or spell ID. Hover a row to see the buff tooltip and every mob observed with that buff.
+
+The library starts with 29 observed instance and buff combinations from Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, and Stratholme. The list is not exhaustive. A zero count means there are no recorded matches for that instance or search.
+
+The library works immediately, including when nameplate tracking is off. Use `/wt dispel on` or `/wt dispel off` to control the live nameplate icons separately.
+
+### Optional personal imports
+
+The release ZIP contains only addon files. For additional observations, the [repository tools](tools/) include a Windows launcher and a Python 3.9+ importer. They read local combat logs from `_forever_/Logs` and keep successful offensive dispels by your character against hostile mobs. Friendly cleanses, other players' casts, and pet casts are excluded.
+
+1. With combat logging enabled in WoW, record a run.
+2. From a Git checkout, run `tools/Update History.cmd` for the default Windows installation. For a custom install, run `python tools/UpdateHistory.py "D:/Games/World of Warcraft/_forever_/Interface/AddOns/WisdomTracker"` with your own path.
+3. Run `/reload` and open `/wt dispells`. Repeat imports add new observations without duplicating existing entries.
+
+The importer writes character identifiers and an import time to the installed `DispelData.lua`. Keep that file private. The addon saves imported observations per character and combines them with the built-in library when you open it.
 
 ## Examples
 
@@ -54,6 +72,12 @@ The client handles filtering and icon visibility through native AuraContainers. 
 WisdomTracker/
   WisdomTracker.lua
   WisdomTracker.toc
+  DispelLibrary.lua
+  DispelData.lua
+  History.lua
+tools/
+  Update History.cmd
+  UpdateHistory.py
 docs/images/
 README.md
 CHANGELOG.md
@@ -62,7 +86,9 @@ CHANGELOG.md
 .editorconfig
 ```
 
-The installed game copy and this repository are separate folders. To test a source change, copy the two addon files from the inner folder into the installed addon folder, then reload the UI.
+The installed game copy and this repository are separate folders. Copy changed addon files into the installation to test them. Preserve the installed `DispelData.lua` if you have local imports.
+
+Build the download from a clean release commit with `git archive --format=zip --output=WisdomTracker-1.9.2.zip HEAD WisdomTracker`. Only the inner addon folder belongs in the ZIP.
 
 ## Manual verification
 
@@ -71,6 +97,7 @@ The installed game copy and this repository are separate folders. To test a sour
 - Toggle each judgement independently. Check that the other two remain visible and that disabling a judgement hides both sources.
 - Turn on dispel tracking and check an enemy with a dispellable buff. Switch judgement positions and confirm the buff stays above the right edge.
 - Add and remove a raid marker with icons on the left. Check the spacing again when the nameplate disappears and returns.
+- Open `/wt dispells`, search for Frost Armor, select a dungeon, and hover a result to check its mob list.
 - Reload and confirm the settings persist. Check `/wt` for errors.
 
 ## Credits

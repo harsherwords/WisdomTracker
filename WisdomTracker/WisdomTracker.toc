@@ -1,10 +1,13 @@
 ## Interface: 16001, 120100
 ## Title: Wisdom Tracker
-## Notes: Tracks Judgement of Wisdom, Crusader, and Light from all players and dispellable enemy buffs on nameplates
+## Notes: Tracks Wisdom, Crusader, Light and dispellable buffs on nameplates. Browse the offensive dispel library with /wt dispells.
 ## Category: Unit Frames
 ## IconTexture: Interface\Icons\Spell_Holy_SealOfWisdom
 ## Author: You
-## Version: 1.7
+## Version: 1.9.2
 ## SavedVariablesPerCharacter: WisdomTrackerDB
 
+DispelLibrary.lua
+DispelData.lua
+History.lua
 WisdomTracker.lua

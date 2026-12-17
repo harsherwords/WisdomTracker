@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.9.2
+
+- Open the Offensive Dispel Library with `/wt dispells`. This replaces the previous history command. The `/wt dispel on` and `/wt dispel off` controls still toggle nameplate icons.
+- Include 29 observed entries across five dungeons. The library is not exhaustive. It works on a fresh install without combat logs or external tools.
+- Keep the optional Windows launcher and Python importer in the repository. The addon ZIP contains only Lua files and the addon manifest.
+
+## 1.9.1
+
+- Fix color codes appearing in tab names and counts.
+
+## 1.9
+
+- Add dungeon and raid tabs, instance counts, and search by instance, spell, spell ID or mob.
+
+## 1.8.1
+
+- Limit personal imports to buffs you dispelled from hostile mobs.
+
+## 1.8
+
+- Add a searchable dispel window with spell tooltips and a combined mob list for each buff in an instance.
+
 ## 1.7
 
 - Mark your own judgements with a gold border when playing a paladin. Other paladins' icons stay plain.

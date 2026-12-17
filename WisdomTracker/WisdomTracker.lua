@@ -1,5 +1,6 @@
 -- Native AuraContainer approach from ClassicNameplatesPlus 1.0.14 (Wurmschwanz).
 -- The client matches auras and controls icon visibility; Lua never reads them.
+local _, addon = ...
 local DEBUFFS = {
     { key = "wisdom", name = "Judgement of Wisdom",
         ids = { [20186] = true, [20354] = true, [20355] = true } },
@@ -276,6 +277,7 @@ events:SetScript("OnEvent", function(_, event, unit)
     elseif event == "RAID_TARGET_UPDATE" then
         for nameplateUnit, entry in pairs(byUnit) do TryPosition(entry, nameplateUnit) end
     else
+        if event == "PLAYER_ENTERING_WORLD" then addon.ImportHistory(Settings()) end
         Refresh()
     end
 end)
@@ -283,6 +285,10 @@ end)
 SLASH_WISDOMTRACKER1 = "/wisdomtracker"
 SLASH_WISDOMTRACKER2 = "/wt"
 SlashCmdList.WISDOMTRACKER = function(message)
+    if (message or ""):lower():match("^%s*dispells%s*$") then
+        addon.ShowHistory(Settings())
+        return
+    end
     local key, value = (message or ""):lower():match("^%s*(%S+)%s+(%S+)%s*$")
     if key == "position" and (value == "left" or value == "right") then
         if InCombatLockdown and InCombatLockdown() then
@@ -340,13 +346,14 @@ SlashCmdList.WISDOMTRACKER = function(message)
     end
     local count = 0
     for _ in pairs(byUnit) do count = count + 1 end
-    print("|cffffcc00WisdomTracker 1.7:|r " .. count .. " nameplates bound.")
+    print("|cffffcc00WisdomTracker 1.9.2:|r " .. count .. " nameplates bound.")
     print("Position: " .. Settings().position .. " - /wt position left|right")
     for _, debuff in ipairs(DEBUFFS) do
         print(debuff.name .. ": " .. (Settings()[debuff.key] and "on" or "off"))
     end
     print("/wt wisdom on|off - /wt crusader on|off - /wt light on|off (saved per character)")
     print("Dispellable buffs: " .. (Settings().dispel and "on" or "off") .. " - /wt dispel on|off")
+    print("Offensive dispel library: /wt dispells")
     if playerClass == "PALADIN" then
         print("Your judgements have a |cffffcc00gold border|r. Other paladins' judgements have no border.")
     end
